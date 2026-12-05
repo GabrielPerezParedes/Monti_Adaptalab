@@ -52,13 +52,27 @@ export type Report = {
     flight_time_s: number;
     max_height_m: number;
   };
-  explanations: { text: string; received_at: string }[];
+  explanations: { text: string; received_at?: string | null; seq?: number; role?: string }[];
+  turns?: { text: string; received_at?: string | null; seq?: number; role?: string }[];
+  event_count?: number;
   evidence: SimEvent[];
   reviews: {
     procedure: number;
     comprehension: number;
     reason: string;
     reviewed_at: string;
+  }[];
+  review_history?: {
+    id: string | null;
+    reason: string;
+    reviewer_user_id?: string | null;
+    created_at?: string | null;
+  }[];
+  score_history?: {
+    id: string;
+    total: number | null;
+    source: string;
+    created_at?: string | null;
   }[];
 };
 export type SimEvent = {

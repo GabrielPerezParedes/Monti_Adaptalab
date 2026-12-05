@@ -6,14 +6,20 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import (
+    Attempt,
     Enrollment,
+    ExplanationTurn,
     Grade,
     PilotRoster,
+    RecordedEvent,
+    ReviewRecord,
+    Run,
+    ScoreSnapshot,
     Subject,
     TeacherSubjectAssignment,
     User,
@@ -628,6 +634,24 @@ def create_auth_router() -> APIRouter:
             'subject_id': row.subject_id,
             'is_active': row.is_active,
         }
+
+    @router.delete('/api/admin/attempts/{attempt_id}', status_code=204)
+    def delete_attempt(
+        attempt_id: str,
+        _: User = Depends(require_roles('admin')),
+        session: Session = Depends(get_db),
+    ):
+        """Pilot retention: cascade-delete a test attempt and its audit rows."""
+        attempt = session.get(Attempt, attempt_id)
+        if not attempt:
+            raise HTTPException(404, 'Intento no encontrado.')
+        attempt.final_run_id = None
+        session.flush()
+        for model in (ExplanationTurn, ScoreSnapshot, ReviewRecord, RecordedEvent, Run):
+            session.execute(delete(model).where(model.attempt_id == attempt_id))
+        session.delete(attempt)
+        session.commit()
+        return Response(status_code=204)
 
     # Silence unused import warning for flag documentation
     _ = school_auth_enabled

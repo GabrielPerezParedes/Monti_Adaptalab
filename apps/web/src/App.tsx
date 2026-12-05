@@ -593,13 +593,14 @@ function ResultRow({
                 />
               </label>
               <label className="wide">
-                Fundamento de la valoración
+                Motivo de la valoración (obligatorio)
                 <textarea
-                  minLength={5}
+                  minLength={1}
                   maxLength={1000}
                   required
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
+                  placeholder="Describe el fundamento de la revisión"
                 />
               </label>
               <button className="secondary">Guardar revisión</button>

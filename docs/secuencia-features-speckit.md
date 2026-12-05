@@ -157,13 +157,14 @@ Oleada F  Piloto, carga y defensa
 
 | | |
 |---|---|
-| **Estado** | `parcial` (esquema SQLite existe) |
-| **Objetivo** | Modelo académico completo: cursos, sesiones, LabSpec versionado, eventos, diálogos, revisiones, reportes |
-| **Entrega** | Migraciones; historial de revisiones con motivo de override; jobs/reintentos para generación y reportes; políticas de retención acordadas |
-| **Depende de** | 004 |
-| **Bloquea a** | 006, 009, 011 |
-| **Comando** | `/speckit-specify` |
-| **Criterio de cierre** | Toda calificación y diálogo quedan auditables; recarga recupera estado de servidor |
+| **Estado** | `hecho` (2026-12-05) — carpeta Speckit `specs/007-modelo-datos-academico-auditoria/` |
+| **Objetivo** | Modelo académico auditable: LabSpec versionado, ExplanationTurn, ScoreSnapshot, ReviewRecord (motivo), retención |
+| **Entrega** | Migración `c3d4e5f6a7b8`; recarga de estado; historial scores/reviews; `DELETE` admin; [`politica-retencion-piloto.md`](./politica-retencion-piloto.md) |
+| **Depende de** | 004 (vía `001`/`005`/`006` en repo) |
+| **Bloquea a** | 006 (corpus), 009, 011 |
+| **Comando** | `/speckit-implement` (cerrado) → `nueva-rama` |
+| **Criterio de cierre** | Toda calificación y diálogo quedan auditables; recarga recupera estado de servidor — **cumplido** en pytest + validacion-modelo-datos-007 |
+| **Speckit** | `specs/007-modelo-datos-academico-auditoria/` — cierra Oleada B a nivel producto (residual: Postgres/HTTPS reales del autor) |
 
 ---
 
@@ -373,9 +374,9 @@ Para **cada** ID `00N-…`:
 
 > **Numeración del repo vs backlog canónico.** `specs/001-school-auth-roles/` = slice local Oleada B. `specs/002-alcance-mvp-…` = ítem canónico alcance (**hecho** → [`alcance-mvp.md`](./alcance-mvp.md)).
 
-1. **Hecho:** auth local + alcance + visual + rúbrica + Google (`005`) + **Postgres/aislamiento (`006`)**.
-2. **Siguiente:** modelo académico + auditoría (`specs/007-…`); OAuth/Postgres/HTTPS reales vía runbooks.
-3. No abrir RAG (corpus canónico) hasta identidad + datos de aula usables en demo.
+1. **Hecho:** auth local + alcance + visual + rúbrica + Google (`005`) + Postgres (`006`) + **modelo académico/auditoría (`007`)** → Oleada B en código.
+2. **Siguiente:** `nueva-rama`/PR de `007`; OAuth/Postgres/HTTPS reales vía runbooks si faltan en el entorno del autor.
+3. No abrir RAG (corpus canónico / Oleada C) hasta publicar cierre de `007`.
 
 
 Ver guía operativa: `docs/continuar-speckit.md`.

@@ -1,47 +1,35 @@
 # Continuar con Speckit — guía operativa
 
-**Actualizado**: 2026-11-24  
-**Estado**: Oleada A + IdP Google (`005`) + **Postgres/aislamiento (`006`)** hechos (código + tests + runbook). Residual: Postgres/HTTPS reales en entorno del autor. Siguiente Oleada B: modelo académico (`007-…`).
+**Actualizado**: 2026-12-05  
+**Estado**: Oleada B **cerrada en código** (`001`/`005`/`006`/`007`). **Siguiente:** `nueva-rama` / PR de `007`, luego Oleada C (corpus RAG) solo cuando toque. Residual: Postgres/HTTPS reales.
 
 ## Mapa rápido (canónico → carpeta en este repo)
 
 | Ítem en `secuencia-features-speckit.md` | Carpeta Speckit | Estado |
 |---|---|---|
-| (slice local de) `004-supabase-auth-…` | `specs/001-school-auth-roles/` | Hecho (SQLite) |
-| `001-alcance-mvp-y-reconciliacion-perfil` | `specs/002-alcance-mvp-y-reconciliacion-perfil/` + [`docs/alcance-mvp.md`](./alcance-mvp.md) | **Hecho** |
-| `002-cierre-integracion-tecnica-visual` | `specs/003-cierre-integracion-tecnica-visual/` | **Hecho** |
-| `003-validacion-docente-rubrica-y-politica` | `specs/004-validacion-docente-rubrica-y-politica/` | **Hecho** |
-| IdP Google Workspace (parte de canónico `004`) | `specs/005-google-workspace-login/` | **Hecho** |
-| Resto Postgres/RLS/HTTPS de canónico `004` | `specs/006-postgresql-rls-aula/` | **Hecho** — `docs/runbook-postgres-aula.md` + `validacion-postgres-006.md` |
-| Modelo académico + auditoría (canónico `005`) | `specs/007-…` (siguiente Oleada B) | **Siguiente specify** |
+| Slice local + IdP + Postgres de `004-supabase-auth-…` | `specs/001` + `005` + `006` | **Hecho** |
+| `001-alcance-mvp-…` | `specs/002-…` + [`alcance-mvp.md`](./alcance-mvp.md) | **Hecho** |
+| `002-cierre-integracion…` | `specs/003-…` | **Hecho** |
+| `003-validacion-docente…` | `specs/004-…` | **Hecho** |
+| `005-modelo-datos-academico-y-auditoria` | `specs/007-modelo-datos-academico-auditoria/` | **Implementado** → nueva-rama / PR |
+| Corpus RAG (Oleada C) | `specs/008-…` (cuando toque) | Pendiente |
 
-## Para qué es PostgreSQL (una frase)
-
-**Guardar y compartir** los datos del aula (usuarios, roster, labs, intentos, eventos) entre reinicios y máquinas. Google autentica; el roster autoriza; Postgres **persiste**. SQLite sigue solo para demos en un equipo.
-
-## Cierre de Oleada B (cómo seguimos)
+## Cierre de Oleada B
 
 ```text
-1. 006 Postgres + aislamiento + runbook HTTPS
-   /speckit-tasks → /speckit-implement → nueva-rama
-2. 007 Modelo académico + auditoría (canónico 005-modelo-datos…)
-   specify → plan → tasks → implement → nueva-rama
-3. (Operativo) OAuth real 1–2 cuentas si aún falta
-→ Oleada B cerrada → recién entonces Oleada C (corpus RAG)
+✅ 006 Postgres + aislamiento (+ PR)
+✅ 007 Modelo académico + auditoría (implement)
+→ nueva-rama / PR → Oleada B cerrada formalmente
+→ Oleada C = corpus RAG (solo después)
 ```
 
-## Flujo por feature
+## Ahora
 
-1. `/speckit-specify` → 2. `/speckit-clarify` (si hace falta) → 3. `/speckit-plan`  
-4. `/speckit-tasks` → 5. `/speckit-implement` → 6. skill `nueva-rama`
-
-### Ahora
-
-**Siguiente:** skill `nueva-rama` para PR de `006`, o `/speckit-specify` del modelo académico (`007-…`).  
-Runbook Postgres: [`docs/runbook-postgres-aula.md`](./runbook-postgres-aula.md).
+**Siguiente comando:** `/nueva-rama` (o PR) para publicar `007`  
+Retención: [`politica-retencion-piloto.md`](./politica-retencion-piloto.md) · validación: [`validacion-modelo-datos-007.md`](./validacion-modelo-datos-007.md)
 
 ## Qué no abrir todavía
 
-- Importar contraseñas del colegio  
 - Corpus RAG / tutor LLM / voz generativa  
-- Concurrencia 30 / piloto formal completo  
+- Importar contraseñas del colegio  
+- Carga formal ~30  

@@ -112,7 +112,7 @@ En el aula, eso permite **acompañar, guiar y evaluar en paralelo** a muchos est
 | Agente socrático + voz | `008`–`010` |
 | Validar con piloto | `012`–`013` (~30 sesiones) |
 
-**Auth/datos:** `001` local + `005` Google + `006` Postgres/aislamiento = cierre del residual canónico `004` a nivel código. Falta modelo académico completo (siguiente) y operación real Postgres/HTTPS del autor.
+**Auth/datos:** `001` local + `005` Google + `006` Postgres/aislamiento + `007` modelo académico/auditoría = **Oleada B cerrada a nivel código**. Residual operativo: Postgres/HTTPS reales del autor. RAG = Oleada C.
 
 
 **Orden:** RAG / tutor LLM **después** de rúbrica aceptada y corpus; no marcarlos hechos mientras las banderas de health estén en falso.
