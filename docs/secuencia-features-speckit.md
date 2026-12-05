@@ -143,15 +143,14 @@ Oleada F  Piloto, carga y defensa
 
 | | |
 |---|---|
-| **Estado** | `parcial` — slice **local** (`specs/001-school-auth-roles`) + **IdP Google** (`specs/005-google-workspace-login`: Firebase Auth Google + roster sin contraseñas). Falta Postgres de producción, RLS e HTTPS de aula |
-
+| **Estado** | `parcial→casi cerrado` — local (`001`) + Google (`005`) + Postgres/aislamiento/runbook (`006`). Residual: DB/HTTPS reales del autor; modelo académico = siguiente feature |
 | **Objetivo** | Sustituir clave docente de desarrollo y SQLite local por identidad escolar |
 | **Entrega** | Supabase Auth; roles docente/estudiante; PostgreSQL; migraciones; RLS por curso; HTTPS en entorno piloto; retiro de `MONTI_DEV_TEACHER_KEY` del flujo de aula |
 | **Depende de** | 001 (alcance) |
 | **Bloquea a** | 005, 006, 012, 013 |
 | **Comando** | `/speckit-specify` (nueva feature; **no** reabrir `001-school-auth-roles` salvo bugs) |
 | **Criterio de cierre** | Estudiante no ve borradores ni intentos ajenos; docente solo su curso; health/mode ya no es solo `local-prototype` para el despliegue piloto |
-| **Speckit ya implementado** | `specs/001-school-auth-roles/` + `specs/005-google-workspace-login/` — `docs/validacion-auth-001.md`, `docs/validacion-google-005.md`, `docs/runbook-google-workspace.md` |
+| **Speckit ya implementado** | `specs/001` + `005` + `006-postgresql-rls-aula/` — validaciones auth/google/postgres + runbooks Google/Postgres |
 
 
 #### `005-modelo-datos-academico-y-auditoria`
@@ -374,9 +373,9 @@ Para **cada** ID `00N-…`:
 
 > **Numeración del repo vs backlog canónico.** `specs/001-school-auth-roles/` = slice local Oleada B. `specs/002-alcance-mvp-…` = ítem canónico alcance (**hecho** → [`alcance-mvp.md`](./alcance-mvp.md)).
 
-1. **Hecho:** auth local + alcance MVP + cierre visual + **rúbrica `45-v1`** + **login Google Workspace** (`specs/005-google-workspace-login/`).
-2. **Siguiente:** resto Oleada B (Postgres/RLS/HTTPS); OAuth real residual vía runbook.
-3. No abrir RAG (`006+` canónico) hasta haber podido entrar con cuenta institucional en demo.
+1. **Hecho:** auth local + alcance + visual + rúbrica + Google (`005`) + **Postgres/aislamiento (`006`)**.
+2. **Siguiente:** modelo académico + auditoría (`specs/007-…`); OAuth/Postgres/HTTPS reales vía runbooks.
+3. No abrir RAG (corpus canónico) hasta identidad + datos de aula usables en demo.
 
 
 Ver guía operativa: `docs/continuar-speckit.md`.
