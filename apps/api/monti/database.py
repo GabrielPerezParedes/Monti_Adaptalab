@@ -178,13 +178,26 @@ class Enrollment(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
-def connect(url=None):
-    url = url or os.getenv('MONTI_DATABASE_URL', 'sqlite:///./monti.sqlite3')
+def connect(url=None, *, verify: bool = True):
+    from .storage import database_url, is_postgresql
+
+    url = database_url(url)
     options = {'connect_args': {'check_same_thread': False}} if url.startswith('sqlite') else {}
     engine = create_engine(url, **options)
     if url.startswith('sqlite'):
         @event.listens_for(engine, 'connect')
         def sqlite_pragmas(connection, _):
             connection.execute('PRAGMA foreign_keys=ON')
+    if verify and is_postgresql(url):
+        try:
+            from sqlalchemy import text
+
+            with engine.connect() as conn:
+                conn.execute(text('SELECT 1'))
+        except Exception as exc:  # noqa: BLE001 — surface any driver/network failure
+            raise RuntimeError(
+                'No se pudo conectar a PostgreSQL (MONTI_DATABASE_URL). '
+                'Revisa la URL, red y credenciales; el API no arranca en silencio sin base de aula.'
+            ) from exc
     Base.metadata.create_all(engine)
     return sessionmaker(engine, expire_on_commit=False)

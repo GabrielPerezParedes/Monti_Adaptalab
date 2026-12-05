@@ -4,11 +4,40 @@ from __future__ import annotations
 import os
 
 from fastapi import Depends, Header, HTTPException, Request
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..database import Enrollment, LoginThrottle, TeacherSubjectAssignment, User, as_utc, now
+from ..database import LoginThrottle, User, as_utc, now
+from .scope import (
+    build_scope,
+    require_teacher_subject,
+    resolve_teacher_subject,
+    student_enrollment_ids,
+    teacher_subject_ids,
+)
 from .sessions import resolve_session
+
+__all__ = [
+    'school_auth_enabled',
+    'google_login_configured',
+    'google_allowed_domain',
+    'normalize_login',
+    'session_ttl_minutes',
+    'max_failures',
+    'lockout_minutes',
+    'throttle_key',
+    'check_lockout',
+    'register_failure',
+    'clear_throttle',
+    'bearer_token',
+    'current_user',
+    'require_roles',
+    'teacher_subject_ids',
+    'resolve_teacher_subject',
+    'require_teacher_subject',
+    'student_enrollment_ids',
+    'user_public',
+    'build_scope',
+]
 
 
 def school_auth_enabled() -> bool:
@@ -117,50 +146,6 @@ def require_roles(*roles: str):
     return _inner
 
 
-def teacher_subject_ids(db: Session, user: User) -> list[str]:
-    if user.role == 'admin':
-        return []
-    rows = db.scalars(
-        select(TeacherSubjectAssignment.subject_id).where(
-            TeacherSubjectAssignment.teacher_user_id == user.id
-        )
-    )
-    return list(rows)
-
-
-def resolve_teacher_subject(db: Session, user: User, subject_id: str | None) -> str | None:
-    """Devuelve subject_id usable. Si falta, usa la primera asignatura del docente."""
-    if user.role == 'admin':
-        return subject_id
-    allowed = teacher_subject_ids(db, user)
-    if subject_id:
-        if allowed and subject_id not in allowed:
-            raise HTTPException(403, 'No tienes acceso a esta asignatura.')
-        return subject_id
-    return allowed[0] if allowed else None
-
-
-def require_teacher_subject(db: Session, user: User, subject_id: str | None) -> None:
-    """Valida acceso. Ya no exige asignatura obligatoria (MVP: auto o sin scope)."""
-    if user.role == 'admin':
-        return
-    allowed = teacher_subject_ids(db, user)
-    if not subject_id:
-        return
-    if allowed and subject_id not in allowed:
-        raise HTTPException(403, 'No tienes acceso a esta asignatura.')
-
-
-def student_enrollment_ids(db: Session, user: User) -> list[str]:
-    rows = db.scalars(
-        select(Enrollment.id).where(
-            Enrollment.student_user_id == user.id,
-            Enrollment.is_active.is_(True),
-        )
-    )
-    return list(rows)
-
-
 def user_public(user: User) -> dict:
     return {
         'id': user.id,
@@ -170,11 +155,3 @@ def user_public(user: User) -> dict:
         'role': user.role,
         'auth_provider': getattr(user, 'auth_provider', 'local'),
     }
-
-
-def build_scope(db: Session, user: User) -> dict:
-    if user.role == 'teacher':
-        return {'subject_ids': teacher_subject_ids(db, user), 'enrollment_ids': []}
-    if user.role == 'student':
-        return {'subject_ids': [], 'enrollment_ids': student_enrollment_ids(db, user)}
-    return {'subject_ids': [], 'enrollment_ids': []}

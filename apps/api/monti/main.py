@@ -9,11 +9,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import text
+
 from .database import Attempt, Enrollment, Lab, RecordedEvent, Run, User, connect, now
 from .generation import generate, validate_launch
 from .physics import learning_evidence_score, solve
 from .scoring import score_comprehension, score_procedure
 from .schemas import EventBatch, Explanation, JoinRequest, LabRequest, LaunchState, Submission, TeacherReview
+from .storage import deployment_mode, is_postgresql, storage_backend
 from .auth.deps import (
     bearer_token,
     google_allowed_domain,
@@ -23,6 +26,7 @@ from .auth.deps import (
     resolve_teacher_subject,
     teacher_subject_ids,
 )
+from .auth.scope import attempts_in_teacher_scope
 from .auth.router import create_auth_router
 from .auth.sessions import resolve_session
 
@@ -35,6 +39,7 @@ def create_app(database_url=None):
         description='Laboratorio local. Autenticación escolar opcional vía MONTI_FEATURE_SCHOOL_AUTH.',
     )
     app.state.session_factory = sessions
+    app.state.database_url = database_url or os.getenv('MONTI_DATABASE_URL', 'sqlite:///./monti.sqlite3')
     app.add_middleware(
         CORSMiddleware,
         allow_origins=os.getenv('MONTI_CORS_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173').split(','),
@@ -64,6 +69,7 @@ def create_app(database_url=None):
             user = resolve_session(session, token)
             if not user or user.role not in {'admin', 'teacher'}:
                 raise HTTPException(403, 'Se requiere rol docente o administrador.')
+            _set_pg_session_context(session, user)
             return user
         expected = os.getenv('MONTI_DEV_TEACHER_KEY', 'monti-local-teacher')
         if not compare_digest(x_teacher_key, expected):
@@ -76,10 +82,28 @@ def create_app(database_url=None):
             raise HTTPException(404, 'Actividad no encontrada.')
         return lab
 
-    def owned(session, attempt_id, token):
+    def _set_pg_session_context(session, user: User | None) -> None:
+        if not user or not is_postgresql(app.state.database_url):
+            return
+        try:
+            session.execute(text("SELECT set_config('app.user_id', :uid, true)"), {'uid': user.id})
+            session.execute(text("SELECT set_config('app.role', :role, true)"), {'role': user.role})
+        except Exception:
+            # RLS GUCs are best-effort; API filters remain authoritative.
+            pass
+
+    def owned(session, attempt_id, token, authorization: str | None = None):
         attempt = session.get(Attempt, attempt_id)
         if not attempt or not compare_digest(attempt.token_hash, sha256(token.encode()).hexdigest()):
             raise HTTPException(403, 'Sesión de estudiante no válida.')
+        if school_auth_enabled() and authorization:
+            bearer = bearer_token(authorization)
+            if bearer:
+                user = resolve_session(session, bearer)
+                if user and user.role == 'student' and attempt.user_id and attempt.user_id != user.id:
+                    raise HTTPException(403, 'Este intento no te pertenece.')
+                if user:
+                    _set_pg_session_context(session, user)
         return attempt
 
     def runs_for(session, attempt):
@@ -128,9 +152,14 @@ def create_app(database_url=None):
     def health():
         enabled = school_auth_enabled()
         google_on = google_login_configured()
+        url = app.state.database_url
+        storage = storage_backend(url)
+        mode = deployment_mode(url=url, school_auth=enabled)
         return {
             'status': 'ok',
             'mode': 'school-auth' if enabled else 'local-prototype',
+            'deployment_mode': mode,
+            'storage': storage,
             'school_auth': enabled,
             'google_login': google_on,
             'google_allowed_domain': google_allowed_domain() if google_on or enabled else None,
@@ -229,15 +258,26 @@ def create_app(database_url=None):
         return {'id': attempt.id, 'token': token, 'phase': attempt.phase}
 
     @app.post('/api/attempts/{attempt_id}/evaluate')
-    def start_evaluation(attempt_id: str, session=Depends(db), x_attempt_token: str = Header(default='')):
-        attempt = owned(session, attempt_id, x_attempt_token)
+    def start_evaluation(
+        attempt_id: str,
+        session=Depends(db),
+        x_attempt_token: str = Header(default=''),
+        authorization: str | None = Header(default=None),
+    ):
+        attempt = owned(session, attempt_id, x_attempt_token, authorization)
         attempt.phase = 'evaluation'
         session.commit()
         return {'phase': attempt.phase}
 
     @app.post('/api/attempts/{attempt_id}/events')
-    def events(attempt_id: str, batch: EventBatch, session=Depends(db), x_attempt_token: str = Header(default='')):
-        attempt = owned(session, attempt_id, x_attempt_token)
+    def events(
+        attempt_id: str,
+        batch: EventBatch,
+        session=Depends(db),
+        x_attempt_token: str = Header(default=''),
+        authorization: str | None = Header(default=None),
+    ):
+        attempt = owned(session, attempt_id, x_attempt_token, authorization)
         spec = get_lab(session, attempt.lab_id).data['public']
         accepted = []
         for event in batch.events:
@@ -288,8 +328,14 @@ def create_app(database_url=None):
         return {'accepted': accepted}
 
     @app.post('/api/attempts/{attempt_id}/submit')
-    def submit(attempt_id: str, submission: Submission, session=Depends(db), x_attempt_token: str = Header(default='')):
-        attempt = owned(session, attempt_id, x_attempt_token)
+    def submit(
+        attempt_id: str,
+        submission: Submission,
+        session=Depends(db),
+        x_attempt_token: str = Header(default=''),
+        authorization: str | None = Header(default=None),
+    ):
+        attempt = owned(session, attempt_id, x_attempt_token, authorization)
         run = session.get(Run, str(submission.run_id))
         if not run or run.attempt_id != attempt.id:
             raise HTTPException(404, 'Lanzamiento no encontrado.')
@@ -308,15 +354,26 @@ def create_app(database_url=None):
         return report(session, attempt)
 
     @app.post('/api/attempts/{attempt_id}/explanations')
-    def explain(attempt_id: str, explanation: Explanation, session=Depends(db), x_attempt_token: str = Header(default='')):
-        attempt = owned(session, attempt_id, x_attempt_token)
+    def explain(
+        attempt_id: str,
+        explanation: Explanation,
+        session=Depends(db),
+        x_attempt_token: str = Header(default=''),
+        authorization: str | None = Header(default=None),
+    ):
+        attempt = owned(session, attempt_id, x_attempt_token, authorization)
         attempt.explanations = [*attempt.explanations, {'text': explanation.text, 'received_at': now().isoformat()}]
         session.commit()
         return {'saved': True}
 
     @app.get('/api/attempts/{attempt_id}/prompt')
-    def prompt(attempt_id: str, session=Depends(db), x_attempt_token: str = Header(default='')):
-        attempt = owned(session, attempt_id, x_attempt_token)
+    def prompt(
+        attempt_id: str,
+        session=Depends(db),
+        x_attempt_token: str = Header(default=''),
+        authorization: str | None = Header(default=None),
+    ):
+        attempt = owned(session, attempt_id, x_attempt_token, authorization)
         count = len(runs_for(session, attempt))
         prompts = [
             '¿Qué variable vas a cambiar primero y qué efecto esperas sobre el alcance?',
@@ -327,8 +384,13 @@ def create_app(database_url=None):
         return {'mode': 'rule-based-guide', 'text': prompts[min(count, 3)], 'source': 'racso-2009-ch8'}
 
     @app.get('/api/attempts/{attempt_id}/report')
-    def student_report(attempt_id: str, session=Depends(db), x_attempt_token: str = Header(default='')):
-        return report(session, owned(session, attempt_id, x_attempt_token))
+    def student_report(
+        attempt_id: str,
+        session=Depends(db),
+        x_attempt_token: str = Header(default=''),
+        authorization: str | None = Header(default=None),
+    ):
+        return report(session, owned(session, attempt_id, x_attempt_token, authorization))
 
     def report_text(data):
         labels = {
@@ -359,25 +421,34 @@ def create_app(database_url=None):
         return text
 
     @app.get('/api/attempts/{attempt_id}/report.txt', response_class=PlainTextResponse)
-    def export(attempt_id: str, session=Depends(db), x_attempt_token: str = Header(default='')):
-        data = report(session, owned(session, attempt_id, x_attempt_token))
+    def export(
+        attempt_id: str,
+        session=Depends(db),
+        x_attempt_token: str = Header(default=''),
+        authorization: str | None = Header(default=None),
+    ):
+        data = report(session, owned(session, attempt_id, x_attempt_token, authorization))
         return PlainTextResponse(report_text(data), headers={'Content-Disposition': f'attachment; filename="monti-{attempt_id}.txt"'})
 
     @app.get('/api/teacher/labs/{code}/report.txt', response_class=PlainTextResponse)
     def class_export(code: str, session=Depends(db), actor: User | None = Depends(teacher_user)):
         lab = get_lab(session, code)
-        if school_auth_enabled() and actor and actor.role == 'teacher':
-            require_teacher_subject(session, actor, lab.subject_id)
-        rows = [report_text(report(session, a)) for a in session.scalars(select(Attempt).where(Attempt.lab_id == code))]
+        if school_auth_enabled() and actor:
+            attempt_rows = attempts_in_teacher_scope(session, actor, lab)
+        else:
+            attempt_rows = list(session.scalars(select(Attempt).where(Attempt.lab_id == code)))
+        rows = [report_text(report(session, a)) for a in attempt_rows]
         text = f"MONTI · {lab.data['public']['course']}\n{lab.data['public']['instruction']}\n\n" + '\n\n'.join(rows)
         return PlainTextResponse(text, headers={'Content-Disposition': f'attachment; filename="monti-curso-{lab.id}.txt"'})
 
     @app.get('/api/teacher/labs/{code}/results')
     def results(code: str, session=Depends(db), actor: User | None = Depends(teacher_user)):
         lab = get_lab(session, code)
-        if school_auth_enabled() and actor and actor.role == 'teacher':
-            require_teacher_subject(session, actor, lab.subject_id)
-        return [report(session, a) for a in session.scalars(select(Attempt).where(Attempt.lab_id == code))]
+        if school_auth_enabled() and actor:
+            attempt_rows = attempts_in_teacher_scope(session, actor, lab)
+        else:
+            attempt_rows = list(session.scalars(select(Attempt).where(Attempt.lab_id == code)))
+        return [report(session, a) for a in attempt_rows]
 
     @app.post('/api/teacher/attempts/{attempt_id}/review')
     def review(attempt_id: str, value: TeacherReview, session=Depends(db), actor: User | None = Depends(teacher_user)):
@@ -386,7 +457,9 @@ def create_app(database_url=None):
             raise HTTPException(409, 'El estudiante todavía no entregó un resultado.')
         lab = get_lab(session, attempt.lab_id)
         if school_auth_enabled() and actor and actor.role == 'teacher':
-            require_teacher_subject(session, actor, lab.subject_id)
+            scoped = attempts_in_teacher_scope(session, actor, lab)
+            if attempt.id not in {a.id for a in scoped}:
+                raise HTTPException(403, 'Este intento está fuera de tu alcance.')
         event_count = len(list(session.scalars(select(RecordedEvent.id).where(RecordedEvent.attempt_id == attempt.id))))
         attempt.reviews = [*attempt.reviews, {**value.model_dump(), 'reviewed_at': now().isoformat(),
                                             'run_id': attempt.final_run_id, 'explanation_count': len(attempt.explanations),
