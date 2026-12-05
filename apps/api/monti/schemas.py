@@ -56,4 +56,4 @@ class Submission(StrictModel):
 class TeacherReview(StrictModel):
     procedure: float = Field(ge=0, le=18)
     comprehension: float = Field(ge=0, le=14)
-    reason: str = Field(min_length=5, max_length=1000)
+    reason: str = Field(min_length=1, max_length=1000)

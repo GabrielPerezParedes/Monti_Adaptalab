@@ -17,7 +17,9 @@ def generate(request: LabRequest) -> dict:
     reference = solve(witness)
     target = round(reference['range_m'], 2)
     public = {
-        'schema_version': '0.1', 'rubric_version': '45-v1',
+        'schema_version': '0.1',
+        'rubric_version': '45-v1',
+        'attempt_policy_version': '1.0',
         'generator': 'parametric-prototype', 'seed': request.seed,
         'course': request.course, 'topic': 'Movimiento parabólico', 'difficulty': request.difficulty,
         'title': 'Un lanzamiento, una explicación',

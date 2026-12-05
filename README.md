@@ -8,6 +8,8 @@ Primer tema: **movimiento parabólico, 4.º de secundaria, Colegio Montessori de
 
 **Alcance técnico del MVP (canónico):** [`docs/alcance-mvp.md`](docs/alcance-mvp.md).  
 **Identidad aula:** [`docs/runbook-google-workspace.md`](docs/runbook-google-workspace.md) · evidencia [`docs/validacion-google-005.md`](docs/validacion-google-005.md).  
+**Datos de aula:** [`docs/runbook-postgres-aula.md`](docs/runbook-postgres-aula.md) · evidencia [`docs/validacion-postgres-006.md`](docs/validacion-postgres-006.md).  
+**Modelo académico / retención piloto:** [`docs/politica-retencion-piloto.md`](docs/politica-retencion-piloto.md) · evidencia [`docs/validacion-modelo-datos-007.md`](docs/validacion-modelo-datos-007.md).
 
 Lee `docs/version-1.1.0.md` para actualizar una instalación existente y probar el acceso y la voz.
 
@@ -36,7 +38,7 @@ En esta versión se generan parámetros y se configura la escena existente de Ph
 | Tutor        | Personaje animado, dictado, voz del navegador y preguntas por reglas | RAG, diálogo con IA, voz y animación              |
 
 
-SQLite permite empezar sin cuentas externas. El login Google del aula usa Supabase Auth como IdP y sesión Bearer MONTI; PostgreSQL/RLS de producción siguen pendientes. La API permite configurar una conexión PostgreSQL; esa conexión no se ha probado en este hito. `MONTI_DEV_TEACHER_KEY` no es necesaria cuando el camino de aula es Google + roster.
+SQLite permite empezar sin cuentas externas. El login Google usa IdP (Firebase/Supabase Auth) → sesión Bearer MONTI; el piloto apunta `MONTI_DATABASE_URL` a PostgreSQL compartido (`006`) con aislamiento por rol/curso. Ver runbook Postgres. `MONTI_DEV_TEACHER_KEY` no es necesaria cuando el camino de aula es Google + roster.
 
 ## Instalación
 
