@@ -17,3 +17,10 @@ apps/web/public/phet/
 coverage/
 .DS_Store
 apps/api/alembic/versions/__pycache__/
+# Bibliografía: PDF completo fuera del repo público (corpus curado = JSON)
+*.pdf
+!docs/**/*.pdf
+**/racso*.pdf
+**/RACSO*.pdf
+MONTI_CORPUS_PDF_PATH
+

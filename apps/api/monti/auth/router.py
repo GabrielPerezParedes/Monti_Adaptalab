@@ -6,20 +6,30 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from ..corpus.ready import rag_ready
+from ..corpus.seed import seed_corpus
 from ..database import (
+    Attempt,
+    CorpusFragment,
     Enrollment,
+    ExplanationTurn,
+    FragmentVersion,
     Grade,
     PilotRoster,
+    RecordedEvent,
+    ReviewRecord,
+    Run,
+    ScoreSnapshot,
     Subject,
     TeacherSubjectAssignment,
     User,
     now,
 )
-from ..schemas import StrictModel
+from ..schemas import CorpusSeedRequest, StrictModel
 from .deps import (
     bearer_token,
     build_scope,
@@ -627,6 +637,74 @@ def create_auth_router() -> APIRouter:
             'grade_id': row.grade_id,
             'subject_id': row.subject_id,
             'is_active': row.is_active,
+        }
+
+    @router.delete('/api/admin/attempts/{attempt_id}', status_code=204)
+    def delete_attempt(
+        attempt_id: str,
+        _: User = Depends(require_roles('admin')),
+        session: Session = Depends(get_db),
+    ):
+        """Pilot retention: cascade-delete a test attempt and its audit rows."""
+        attempt = session.get(Attempt, attempt_id)
+        if not attempt:
+            raise HTTPException(404, 'Intento no encontrado.')
+        attempt.final_run_id = None
+        session.flush()
+        for model in (ExplanationTurn, ScoreSnapshot, ReviewRecord, RecordedEvent, Run):
+            session.execute(delete(model).where(model.attempt_id == attempt_id))
+        session.delete(attempt)
+        session.commit()
+        return Response(status_code=204)
+
+    @router.post('/api/admin/corpus/seed')
+    def admin_corpus_seed(
+        body: CorpusSeedRequest,
+        _: User = Depends(require_roles('admin')),
+        session: Session = Depends(get_db),
+    ):
+        try:
+            result = seed_corpus(session, replace_active=body.replace_active)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        result['rag_ready'] = rag_ready(session)
+        return result
+
+    @router.get('/api/admin/corpus/fragments/{fragment_id}')
+    def admin_corpus_fragment(
+        fragment_id: str,
+        user: User = Depends(require_roles('admin', 'teacher')),
+        session: Session = Depends(get_db),
+    ):
+        frag = session.get(CorpusFragment, fragment_id)
+        if not frag:
+            raise HTTPException(404, 'Fragmento no encontrado.')
+        versions = list(
+            session.scalars(
+                select(FragmentVersion)
+                .where(FragmentVersion.fragment_id == fragment_id)
+                .order_by(FragmentVersion.created_at)
+            )
+        )
+        return {
+            'id': frag.id,
+            'work_id': frag.work_id,
+            'section': frag.section,
+            'fragment_type': frag.fragment_type,
+            'current_version_id': frag.current_version_id,
+            'active': frag.active,
+            'versions': [
+                {
+                    'id': v.id,
+                    'version': v.version,
+                    'printed_page': v.printed_page,
+                    'pdf_page': v.pdf_page,
+                    'ocr_notes': v.ocr_notes,
+                    'created_at': v.created_at.isoformat() if v.created_at else None,
+                    'body': v.body,
+                }
+                for v in versions
+            ],
         }
 
     # Silence unused import warning for flag documentation

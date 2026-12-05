@@ -1,0 +1,11 @@
+{
+  "id": "racso-2009-ch8-theory-range",
+  "work_id": "racso-2009-ch8",
+  "section": "teoría-alcance",
+  "fragment_type": "theory",
+  "version": "1.0",
+  "printed_page": "62",
+  "pdf_page": "63",
+  "body": "El alcance en un tiro oblicuo desde altura cero se relaciona con v² sen(2θ)/g. Ángulos complementarios (por ejemplo 30° y 60°) producen el mismo alcance cuando la altura inicial es cero y g es constante. Si la plataforma tiene altura positiva, el tiempo de vuelo aumenta y el alcance deja de ser simétrico respecto de 45°.",
+  "ocr_notes": null
+}

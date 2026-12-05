@@ -1,0 +1,11 @@
+{
+  "id": "racso-2009-ch8-8.8-problem",
+  "work_id": "racso-2009-ch8",
+  "section": "8.8",
+  "fragment_type": "problem",
+  "version": "1.1-ocr",
+  "printed_page": "63",
+  "pdf_page": "64",
+  "body": "Caso 8.8 (piloto, cifra contrastada): un enunciado de referencia usa una velocidad característica de 120 km/h. Cualquier digitalización OCR que lea 720 km/h es un error conocido y no debe usarse como valor oficial sin marca. En el laboratorio MONTI se trabaja en m/s con g = 10 m/s²; convertir unidades antes de comparar con la simulación.",
+  "ocr_notes": "OCR histórico leía 720 km/h; valor contrastado con original: 120 km/h. No servir 720 como única cifra oficial sin esta nota."
+}

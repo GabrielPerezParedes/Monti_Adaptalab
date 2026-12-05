@@ -81,9 +81,9 @@ En el aula, eso permite **acompañar, guiar y evaluar en paralelo** a muchos est
 | Preguntas por reglas + voz navegador | **Hecho** (prototipo) | No es tutor LLM ni voz generativa |
 | Auth escolar local (roles, grados, asignaturas) | **Hecho (prototipo)** | `specs/001-school-auth-roles/`; flag `school_auth`; **no** es IdP del colegio |
 | Login Google Workspace + roster (sin contraseñas) | **Hecho (código)** | `specs/005-google-workspace-login/`; Firebase Auth Google → sesión MONTI; dominio `montessorisucre.edu.bo`; OAuth real = residual runbook |
-| Postgres/RLS/HTTPS de aula | **Pendiente** | Resto Oleada B canónica `004` |
+| Postgres compartido + aislamiento + runbook HTTPS | **Hecho (código)** | `specs/006-postgresql-rls-aula/`; SQLite demos; classroom vía `MONTI_DATABASE_URL`; residual: Postgres/HTTPS reales en entorno autor |
 
-| RAG + LabSpec desde bibliografía | **Pendiente** | Banderas `rag` en falso hasta entonces |
+| RAG + LabSpec desde bibliografía | **Parcial** — corpus/índice (`008`) | `rag` gated por seed; LabSpec-RAG aún pendiente |
 | Tutor LLM socrático | **Pendiente** | Tras corpus + rúbrica aceptada |
 | Voz generativa de proveedor | **Pendiente** | Tras tutor de texto; `generative_voice` en falso |
 | Piloto ~30 / carga validada | **Pendiente** | Meta de diseño; concurrencia aún no medida |
@@ -112,7 +112,7 @@ En el aula, eso permite **acompañar, guiar y evaluar en paralelo** a muchos est
 | Agente socrático + voz | `008`–`010` |
 | Validar con piloto | `012`–`013` (~30 sesiones) |
 
-**Auth:** `specs/001-school-auth-roles/` (local) + `specs/005-google-workspace-login/` (IdP Google vía Firebase Auth + roster) = avance de Oleada B / canónico `004`. Falta Postgres de producción, RLS e HTTPS de aula.
+**Auth/datos:** `001` local + `005` Google + `006` Postgres/aislamiento + `007` modelo académico/auditoría = **Oleada B cerrada a nivel código**. Residual operativo: Postgres/HTTPS reales del autor. RAG = Oleada C.
 
 
 **Orden:** RAG / tutor LLM **después** de rúbrica aceptada y corpus; no marcarlos hechos mientras las banderas de health estén en falso.
@@ -128,7 +128,8 @@ En el aula, eso permite **acompañar, guiar y evaluar en paralelo** a muchos est
 | Cuentas en el aula | **Institucionales** `@montessorisucre.edu.bo` vía Google Workspace + Firebase Auth (`005`) |
 | Auth local (`001-school-auth-roles`, seed admin) | Solo **desarrollo / demos**; **no** es el modelo de cuentas del piloto |
 | Roster piloto | Emails/roles/grado **sin** contraseñas; MONTI no importa ni guarda claves del colegio |
-| Producción restante | PostgreSQL + RLS + HTTPS (aún pendiente) |
+| Persistencia aula | PostgreSQL vía `MONTI_DATABASE_URL` (`006`); SQLite = demos |
+| Producción restante | Modelo académico completo + operación HTTPS/Postgres reales del autor |
 
 
 ---
@@ -158,10 +159,12 @@ En el aula, eso permite **acompañar, guiar y evaluar en paralelo** a muchos est
 | `specs/002-alcance-mvp-y-reconciliacion-perfil/plan.md` | Plan de implementación documental |
 | `specs/001-school-auth-roles/` | Auth local (prototipo) |
 | `specs/005-google-workspace-login/` | Login Google Workspace + roster |
+| `specs/006-postgresql-rls-aula/` | Postgres compartido + aislamiento |
 | `docs/runbook-google-workspace.md` | Operación OAuth / Firebase / dominio |
+| `docs/runbook-postgres-aula.md` | Postgres + HTTPS checklist piloto |
 | `docs/validacion.md` | Checklist hito 1 / recorrido PhET |
 | `docs/validacion-auth-001.md` | Evidencia quickstart auth local |
 | `docs/validacion-google-005.md` | Evidencia quickstart Google (`005`) |
-
+| `docs/validacion-postgres-006.md` | Evidencia quickstart Postgres (`006`) |
 | `README.md` | Estado del hito de código |
 | `docs/Perfil Tesis.docx` / Propuesta Técnica MVP | Fuentes reconciliadas aquí |

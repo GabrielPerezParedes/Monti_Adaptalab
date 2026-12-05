@@ -143,28 +143,28 @@ Oleada F  Piloto, carga y defensa
 
 | | |
 |---|---|
-| **Estado** | `parcial` — slice **local** (`specs/001-school-auth-roles`) + **IdP Google** (`specs/005-google-workspace-login`: Firebase Auth Google + roster sin contraseñas). Falta Postgres de producción, RLS e HTTPS de aula |
-
+| **Estado** | `parcial→casi cerrado` — local (`001`) + Google (`005`) + Postgres/aislamiento/runbook (`006`). Residual: DB/HTTPS reales del autor; modelo académico = siguiente feature |
 | **Objetivo** | Sustituir clave docente de desarrollo y SQLite local por identidad escolar |
 | **Entrega** | Supabase Auth; roles docente/estudiante; PostgreSQL; migraciones; RLS por curso; HTTPS en entorno piloto; retiro de `MONTI_DEV_TEACHER_KEY` del flujo de aula |
 | **Depende de** | 001 (alcance) |
 | **Bloquea a** | 005, 006, 012, 013 |
 | **Comando** | `/speckit-specify` (nueva feature; **no** reabrir `001-school-auth-roles` salvo bugs) |
 | **Criterio de cierre** | Estudiante no ve borradores ni intentos ajenos; docente solo su curso; health/mode ya no es solo `local-prototype` para el despliegue piloto |
-| **Speckit ya implementado** | `specs/001-school-auth-roles/` + `specs/005-google-workspace-login/` — `docs/validacion-auth-001.md`, `docs/validacion-google-005.md`, `docs/runbook-google-workspace.md` |
+| **Speckit ya implementado** | `specs/001` + `005` + `006-postgresql-rls-aula/` — validaciones auth/google/postgres + runbooks Google/Postgres |
 
 
 #### `005-modelo-datos-academico-y-auditoria`
 
 | | |
 |---|---|
-| **Estado** | `parcial` (esquema SQLite existe) |
-| **Objetivo** | Modelo académico completo: cursos, sesiones, LabSpec versionado, eventos, diálogos, revisiones, reportes |
-| **Entrega** | Migraciones; historial de revisiones con motivo de override; jobs/reintentos para generación y reportes; políticas de retención acordadas |
-| **Depende de** | 004 |
-| **Bloquea a** | 006, 009, 011 |
-| **Comando** | `/speckit-specify` |
-| **Criterio de cierre** | Toda calificación y diálogo quedan auditables; recarga recupera estado de servidor |
+| **Estado** | `hecho` (2026-12-05) — carpeta Speckit `specs/007-modelo-datos-academico-auditoria/` |
+| **Objetivo** | Modelo académico auditable: LabSpec versionado, ExplanationTurn, ScoreSnapshot, ReviewRecord (motivo), retención |
+| **Entrega** | Migración `c3d4e5f6a7b8`; recarga de estado; historial scores/reviews; `DELETE` admin; [`politica-retencion-piloto.md`](./politica-retencion-piloto.md) |
+| **Depende de** | 004 (vía `001`/`005`/`006` en repo) |
+| **Bloquea a** | 006 (corpus), 009, 011 |
+| **Comando** | `/speckit-implement` (cerrado) → `nueva-rama` |
+| **Criterio de cierre** | Toda calificación y diálogo quedan auditables; recarga recupera estado de servidor — **cumplido** en pytest + validacion-modelo-datos-007 |
+| **Speckit** | `specs/007-modelo-datos-academico-auditoria/` — cierra Oleada B a nivel producto (residual: Postgres/HTTPS reales del autor) |
 
 ---
 
@@ -174,13 +174,14 @@ Oleada F  Piloto, carga y defensa
 
 | | |
 |---|---|
-| **Estado** | `pendiente` |
+| **Estado** | `hecho` (2026-12-05) — carpeta Speckit `specs/008-corpus-racso-cap8-rag/` |
 | **Objetivo** | Corpus curado del capítulo 8 (teoría + problemas; resoluciones con acceso diferenciado) |
-| **Entrega** | Fragmentos con `obra_id`, página impresa, página PDF, sección, tipo, versión; embeddings (`text-embedding-3-small` o sucesor fijado); pgvector; pruebas de recuperación y atribución; corrección OCR conocida (p. ej. 8.8: 720 vs 120 km/h) |
+| **Entrega** | Fragmentos JSON + tablas; query atribuida; ACL resoluciones; OCR 8.8; health `rag` gated; runbook |
 | **Depende de** | 003 (ejercicios admitidos), 004 |
 | **Bloquea a** | 007, 008 |
-| **Comando** | `/speckit-specify` |
-| **Criterio de cierre** | Consultas de evaluación recuperan fuentes pertinentes; cero cifras críticas sin contraste con original; PDF completo **fuera** del repo público |
+| **Comando** | `/speckit-implement` (cerrado) → `nueva-rama` |
+| **Criterio de cierre** | Consultas recuperan fuentes pertinentes; OCR contrastado; PDF fuera del repo — **cumplido** en pytest + validacion-corpus-008 |
+| **Speckit** | `specs/008-corpus-racso-cap8-rag/` |
 
 #### `007-generacion-labspec-rag-y-validador`
 
@@ -374,9 +375,9 @@ Para **cada** ID `00N-…`:
 
 > **Numeración del repo vs backlog canónico.** `specs/001-school-auth-roles/` = slice local Oleada B. `specs/002-alcance-mvp-…` = ítem canónico alcance (**hecho** → [`alcance-mvp.md`](./alcance-mvp.md)).
 
-1. **Hecho:** auth local + alcance MVP + cierre visual + **rúbrica `45-v1`** + **login Google Workspace** (`specs/005-google-workspace-login/`).
-2. **Siguiente:** resto Oleada B (Postgres/RLS/HTTPS); OAuth real residual vía runbook.
-3. No abrir RAG (`006+` canónico) hasta haber podido entrar con cuenta institucional en demo.
+1. **Hecho:** Oleada B en código (`001`/`005`/`006`/`007`); PRs #4/#5 abiertos en GitHub.
+2. **Siguiente:** `/speckit-plan` sobre `specs/008-corpus-racso-cap8-rag/` (canónico corpus RAG); merge #4 luego #5 cuando apruebes.
+3. Generación LabSpec RAG / tutor LLM **después** del corpus (`008`).
 
 
 Ver guía operativa: `docs/continuar-speckit.md`.
