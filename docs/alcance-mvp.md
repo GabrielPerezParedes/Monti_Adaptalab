@@ -83,7 +83,7 @@ En el aula, eso permite **acompañar, guiar y evaluar en paralelo** a muchos est
 | Login Google Workspace + roster (sin contraseñas) | **Hecho (código)** | `specs/005-google-workspace-login/`; Firebase Auth Google → sesión MONTI; dominio `montessorisucre.edu.bo`; OAuth real = residual runbook |
 | Postgres compartido + aislamiento + runbook HTTPS | **Hecho (código)** | `specs/006-postgresql-rls-aula/`; SQLite demos; classroom vía `MONTI_DATABASE_URL`; residual: Postgres/HTTPS reales en entorno autor |
 
-| RAG + LabSpec desde bibliografía | **Pendiente** | Banderas `rag` en falso hasta entonces |
+| RAG + LabSpec desde bibliografía | **Parcial** — corpus/índice (`008`) | `rag` gated por seed; LabSpec-RAG aún pendiente |
 | Tutor LLM socrático | **Pendiente** | Tras corpus + rúbrica aceptada |
 | Voz generativa de proveedor | **Pendiente** | Tras tutor de texto; `generative_voice` en falso |
 | Piloto ~30 / carga validada | **Pendiente** | Meta de diseño; concurrencia aún no medida |

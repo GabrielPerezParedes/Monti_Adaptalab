@@ -27,8 +27,21 @@ from .database import (
 from .generation import generate, validate_launch
 from .physics import learning_evidence_score, solve
 from .scoring import score_comprehension, score_procedure
-from .schemas import EventBatch, Explanation, JoinRequest, LabRequest, LaunchState, Submission, TeacherReview
+from .schemas import (
+    CorpusQueryRequest,
+    CorpusQueryResponse,
+    EventBatch,
+    Explanation,
+    JoinRequest,
+    LabRequest,
+    LaunchState,
+    Submission,
+    TeacherReview,
+)
 from .storage import deployment_mode, is_postgresql, storage_backend
+from .corpus.access import filter_hits_for_role
+from .corpus.ready import rag_ready
+from .corpus.retrieve import retrieve
 from .auth.deps import (
     bearer_token,
     google_allowed_domain,
@@ -282,7 +295,7 @@ def create_app(database_url=None):
         }
 
     @app.get('/api/health')
-    def health():
+    def health(session=Depends(db)):
         enabled = school_auth_enabled()
         google_on = google_login_configured()
         url = app.state.database_url
@@ -296,11 +309,41 @@ def create_app(database_url=None):
             'school_auth': enabled,
             'google_login': google_on,
             'google_allowed_domain': google_allowed_domain() if google_on or enabled else None,
-            'rag': False,
+            'rag': rag_ready(session),
             'generative_tutor': False,
             'voice': 'browser',
             'generative_voice': False,
         }
+
+    @app.post('/api/corpus/query', response_model=CorpusQueryResponse)
+    def corpus_query(
+        body: CorpusQueryRequest,
+        session=Depends(db),
+        authorization: str | None = Header(default=None),
+        x_teacher_key: str = Header(default=''),
+    ):
+        role: str | None = None
+        if school_auth_enabled():
+            token = bearer_token(authorization)
+            if not token:
+                raise HTTPException(401, 'Debes iniciar sesión.')
+            user = resolve_session(session, token)
+            if not user:
+                raise HTTPException(401, 'Sesión no válida.')
+            role = user.role
+        else:
+            expected = os.getenv('MONTI_DEV_TEACHER_KEY', 'monti-local-teacher')
+            if x_teacher_key and compare_digest(x_teacher_key, expected):
+                role = 'teacher'
+            else:
+                # Anonymous demo query: treat as student (no resolutions)
+                role = 'student'
+        ready = rag_ready(session)
+        if not ready:
+            return {'rag_ready': False, 'results': []}
+        hits = retrieve(session, body.q, limit=body.limit)
+        hits = filter_hits_for_role(hits, role)
+        return {'rag_ready': True, 'results': hits}
 
     @app.get('/api/teacher/labs')
     def labs(session=Depends(db), actor: User | None = Depends(teacher_user)):

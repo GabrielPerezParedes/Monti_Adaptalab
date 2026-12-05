@@ -57,3 +57,30 @@ class TeacherReview(StrictModel):
     procedure: float = Field(ge=0, le=18)
     comprehension: float = Field(ge=0, le=14)
     reason: str = Field(min_length=1, max_length=1000)
+
+
+class CorpusQueryRequest(StrictModel):
+    q: str = Field(min_length=1, max_length=500)
+    limit: int = Field(default=5, ge=1, le=20)
+
+
+class CorpusHit(StrictModel):
+    fragment_id: str
+    work_id: str
+    section: str
+    fragment_type: str
+    version: str
+    printed_page: str
+    pdf_page: str
+    body: str
+    score: float
+    ocr_notes: str | None = None
+
+
+class CorpusQueryResponse(StrictModel):
+    rag_ready: bool
+    results: list[CorpusHit]
+
+
+class CorpusSeedRequest(StrictModel):
+    replace_active: bool = False

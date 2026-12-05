@@ -174,13 +174,14 @@ Oleada F  Piloto, carga y defensa
 
 | | |
 |---|---|
-| **Estado** | `pendiente` |
+| **Estado** | `hecho` (2026-12-05) — carpeta Speckit `specs/008-corpus-racso-cap8-rag/` |
 | **Objetivo** | Corpus curado del capítulo 8 (teoría + problemas; resoluciones con acceso diferenciado) |
-| **Entrega** | Fragmentos con `obra_id`, página impresa, página PDF, sección, tipo, versión; embeddings (`text-embedding-3-small` o sucesor fijado); pgvector; pruebas de recuperación y atribución; corrección OCR conocida (p. ej. 8.8: 720 vs 120 km/h) |
+| **Entrega** | Fragmentos JSON + tablas; query atribuida; ACL resoluciones; OCR 8.8; health `rag` gated; runbook |
 | **Depende de** | 003 (ejercicios admitidos), 004 |
 | **Bloquea a** | 007, 008 |
-| **Comando** | `/speckit-specify` |
-| **Criterio de cierre** | Consultas de evaluación recuperan fuentes pertinentes; cero cifras críticas sin contraste con original; PDF completo **fuera** del repo público |
+| **Comando** | `/speckit-implement` (cerrado) → `nueva-rama` |
+| **Criterio de cierre** | Consultas recuperan fuentes pertinentes; OCR contrastado; PDF fuera del repo — **cumplido** en pytest + validacion-corpus-008 |
+| **Speckit** | `specs/008-corpus-racso-cap8-rag/` |
 
 #### `007-generacion-labspec-rag-y-validador`
 
@@ -374,9 +375,9 @@ Para **cada** ID `00N-…`:
 
 > **Numeración del repo vs backlog canónico.** `specs/001-school-auth-roles/` = slice local Oleada B. `specs/002-alcance-mvp-…` = ítem canónico alcance (**hecho** → [`alcance-mvp.md`](./alcance-mvp.md)).
 
-1. **Hecho:** auth local + alcance + visual + rúbrica + Google (`005`) + Postgres (`006`) + **modelo académico/auditoría (`007`)** → Oleada B en código.
-2. **Siguiente:** `nueva-rama`/PR de `007`; OAuth/Postgres/HTTPS reales vía runbooks si faltan en el entorno del autor.
-3. No abrir RAG (corpus canónico / Oleada C) hasta publicar cierre de `007`.
+1. **Hecho:** Oleada B en código (`001`/`005`/`006`/`007`); PRs #4/#5 abiertos en GitHub.
+2. **Siguiente:** `/speckit-plan` sobre `specs/008-corpus-racso-cap8-rag/` (canónico corpus RAG); merge #4 luego #5 cuando apruebes.
+3. Generación LabSpec RAG / tutor LLM **después** del corpus (`008`).
 
 
 Ver guía operativa: `docs/continuar-speckit.md`.

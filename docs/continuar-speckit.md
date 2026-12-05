@@ -1,35 +1,22 @@
 # Continuar con Speckit — guía operativa
 
 **Actualizado**: 2026-12-05  
-**Estado**: Oleada B **cerrada en código** (`001`/`005`/`006`/`007`). **Siguiente:** `nueva-rama` / PR de `007`, luego Oleada C (corpus RAG) solo cuando toque. Residual: Postgres/HTTPS reales.
+**Estado**: Oleada C — `specs/008-corpus-racso-cap8-rag/` **implementado** → `/nueva-rama`. Residual merge [#4](https://github.com/GabrielPerezParedes/Monti_Adaptalab/pull/4)/[#5](https://github.com/GabrielPerezParedes/Monti_Adaptalab/pull/5).
 
-## Mapa rápido (canónico → carpeta en este repo)
+## Mapa rápido
 
-| Ítem en `secuencia-features-speckit.md` | Carpeta Speckit | Estado |
+| Canónico | Carpeta | Estado |
 |---|---|---|
-| Slice local + IdP + Postgres de `004-supabase-auth-…` | `specs/001` + `005` + `006` | **Hecho** |
-| `001-alcance-mvp-…` | `specs/002-…` + [`alcance-mvp.md`](./alcance-mvp.md) | **Hecho** |
-| `002-cierre-integracion…` | `specs/003-…` | **Hecho** |
-| `003-validacion-docente…` | `specs/004-…` | **Hecho** |
-| `005-modelo-datos-academico-y-auditoria` | `specs/007-modelo-datos-academico-auditoria/` | **Implementado** → nueva-rama / PR |
-| Corpus RAG (Oleada C) | `specs/008-…` (cuando toque) | Pendiente |
-
-## Cierre de Oleada B
-
-```text
-✅ 006 Postgres + aislamiento (+ PR)
-✅ 007 Modelo académico + auditoría (implement)
-→ nueva-rama / PR → Oleada B cerrada formalmente
-→ Oleada C = corpus RAG (solo después)
-```
+| modelo académico | `specs/007-…` | Hecho · PR #5 |
+| `006-corpus-racso-cap8-e-indice-rag` | `specs/008-corpus-racso-cap8-rag/` | **Implementado** → nueva-rama |
+| LabSpec RAG | (siguiente canónico) | Pendiente |
 
 ## Ahora
 
-**Siguiente comando:** `/nueva-rama` (o PR) para publicar `007`  
-Retención: [`politica-retencion-piloto.md`](./politica-retencion-piloto.md) · validación: [`validacion-modelo-datos-007.md`](./validacion-modelo-datos-007.md)
+**Siguiente comando:** `/nueva-rama`  
+Validación: [`validacion-corpus-008.md`](./validacion-corpus-008.md) · Runbook: [`runbook-corpus-rag.md`](./runbook-corpus-rag.md)
 
 ## Qué no abrir todavía
 
-- Corpus RAG / tutor LLM / voz generativa  
-- Importar contraseñas del colegio  
-- Carga formal ~30  
+- Generación LabSpec con RAG  
+- Tutor LLM / voz generativa  

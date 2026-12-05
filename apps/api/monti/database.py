@@ -218,6 +218,52 @@ class Enrollment(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class Work(Base):
+    """Bibliographic work (e.g. RACSO 2009 ch. 8)."""
+
+    __tablename__ = 'works'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    title: Mapped[str] = mapped_column(String(255))
+    citation: Mapped[str] = mapped_column(String(500))
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class CorpusFragment(Base):
+    __tablename__ = 'corpus_fragments'
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    work_id: Mapped[str] = mapped_column(String(64), ForeignKey('works.id'), index=True)
+    section: Mapped[str] = mapped_column(String(80))
+    fragment_type: Mapped[str] = mapped_column(String(20))  # theory | problem | resolution
+    current_version_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class FragmentVersion(Base):
+    __tablename__ = 'fragment_versions'
+    __table_args__ = (UniqueConstraint('fragment_id', 'version'),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    fragment_id: Mapped[str] = mapped_column(String(80), ForeignKey('corpus_fragments.id', ondelete='CASCADE'), index=True)
+    version: Mapped[str] = mapped_column(String(40))
+    printed_page: Mapped[str] = mapped_column(String(20))
+    pdf_page: Mapped[str] = mapped_column(String(20))
+    body: Mapped[str] = mapped_column(Text)
+    ocr_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    created_by_user_id: Mapped[str | None] = mapped_column(String(36), ForeignKey('users.id'), nullable=True)
+
+
+class FragmentEmbedding(Base):
+    __tablename__ = 'fragment_embeddings'
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    version_id: Mapped[str] = mapped_column(String(36), ForeignKey('fragment_versions.id', ondelete='CASCADE'), index=True)
+    model: Mapped[str] = mapped_column(String(80))
+    dims: Mapped[int] = mapped_column(Integer)
+    vector: Mapped[list] = mapped_column(JSON)  # float[]; pgvector optional later
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 def connect(url=None, *, verify: bool = True):
     from .storage import database_url, is_postgresql
 

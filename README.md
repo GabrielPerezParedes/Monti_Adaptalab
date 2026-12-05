@@ -9,6 +9,7 @@ Primer tema: **movimiento parabólico, 4.º de secundaria, Colegio Montessori de
 **Alcance técnico del MVP (canónico):** [`docs/alcance-mvp.md`](docs/alcance-mvp.md).  
 **Identidad aula:** [`docs/runbook-google-workspace.md`](docs/runbook-google-workspace.md) · evidencia [`docs/validacion-google-005.md`](docs/validacion-google-005.md).  
 **Datos de aula:** [`docs/runbook-postgres-aula.md`](docs/runbook-postgres-aula.md) · evidencia [`docs/validacion-postgres-006.md`](docs/validacion-postgres-006.md).  
+**Corpus RAG (piloto):** [`docs/runbook-corpus-rag.md`](docs/runbook-corpus-rag.md) · [`docs/validacion-corpus-008.md`](docs/validacion-corpus-008.md).
 **Modelo académico / retención piloto:** [`docs/politica-retencion-piloto.md`](docs/politica-retencion-piloto.md) · evidencia [`docs/validacion-modelo-datos-007.md`](docs/validacion-modelo-datos-007.md).
 
 Lee `docs/version-1.1.0.md` para actualizar una instalación existente y probar el acceso y la voz.
